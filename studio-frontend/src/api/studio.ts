@@ -3,7 +3,6 @@ import {
   Booking,
   BookingFilters,
   DashboardData,
-  DepartmentAdmin,
   LoginResponse,
   SlotsResponse,
   StudioConfig,
@@ -98,17 +97,6 @@ export const adminMoveBooking = (id: string, date: string, slot: string) =>
   api.post<Booking>(`/admin/bookings/${id}/move`, { date, slot }).then((r) => r.data);
 
 export const adminDeleteAllBookings = () => api.delete('/admin/bookings');
-
-export const listDepartments = () =>
-  api.get<DepartmentAdmin[]>('/admin/departments').then((r) => r.data);
-
-export const updateDepartment = (
-  id: string,
-  data: { name?: string; password?: string; isActive?: boolean },
-) => api.patch<DepartmentAdmin>(`/admin/departments/${id}`, data).then((r) => r.data);
-
-export const deleteDepartment = (id: string) =>
-  api.delete(`/admin/departments/${id}`);
 
 export const updateConfig = (config: Partial<StudioConfig>) => {
   const payload: Record<string, unknown> = {};

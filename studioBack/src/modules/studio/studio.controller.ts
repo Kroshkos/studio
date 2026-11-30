@@ -130,27 +130,6 @@ export class StudioController {
   }
 
   @UseGuards(StudioAuthGuard, AdminGuard)
-  @Get('admin/departments')
-  async listDepartments() {
-    return this.studioService.listDepartments();
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Patch('admin/departments/:id')
-  async updateDepartment(
-    @Param('id') id: string,
-    @Body() body: { name?: string; password?: string; isActive?: boolean },
-  ) {
-    return this.studioService.updateDepartment(id, body);
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Delete('admin/departments/:id')
-  async deleteDepartment(@Param('id') id: string) {
-    return this.studioService.deleteDepartment(id);
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
   @Put('admin/config')
   async updateConfig(@Body() dto: UpdateConfigDto) {
     return this.studioService.updateConfig(dto);

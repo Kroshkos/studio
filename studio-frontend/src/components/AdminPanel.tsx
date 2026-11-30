@@ -4,21 +4,17 @@ import {
   adminListBookings,
   adminMoveBooking,
   adminUpdateBooking,
-  deleteDepartment,
   downloadReport,
   getDashboard,
   getConfig,
   getSlots,
-  listDepartments,
   setBookingStage,
-  updateDepartment,
 } from '../api/studio';
 import {
   Booking,
   BookingFilters,
   BookingStage,
   DashboardData,
-  DepartmentAdmin,
   STAGES,
   STAGE_RU,
   StudioConfig,
@@ -32,12 +28,11 @@ interface Props {
   onClose: () => void;
 }
 
-type Section = 'dashboard' | 'bookings' | 'departments' | 'settings';
+type Section = 'dashboard' | 'bookings' | 'settings';
 
 const SECTION_TITLES: Record<Section, string> = {
   dashboard: 'Дашборд',
   bookings: 'Записи',
-  departments: 'Подразделения',
   settings: 'Настройки студии',
 };
 
@@ -55,7 +50,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
   const [section, setSection] = useState<Section>('dashboard');
   const [dash, setDash] = useState<DashboardData | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [departments, setDepartments] = useState<DepartmentAdmin[]>([]);
   const [filters, setFilters] = useState<BookingFilters>(emptyFilters);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,17 +57,14 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
   // модалки
   const [editB, setEditB] = useState<Booking | null>(null);
   const [moveB, setMoveB] = useState<Booking | null>(null);
-  const [editDep, setEditDep] = useState<DepartmentAdmin | null>(null);
 
   const refreshDash = () => getDashboard().then(setDash).catch((e) => setError(msg(e)));
   const refreshBookings = (f: BookingFilters = filters) =>
     adminListBookings(f).then(setBookings).catch((e) => setError(msg(e)));
-  const refreshDeps = () => listDepartments().then(setDepartments).catch((e) => setError(msg(e)));
 
   useEffect(() => {
     refreshDash();
     refreshBookings();
-    refreshDeps();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -159,7 +150,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
       {section === 'bookings' && (
         <BookingsView
           bookings={bookings}
-          departments={departments}
           filters={filters}
           busy={busy}
           onFilters={applyFilters}
@@ -168,23 +158,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
           onEdit={setEditB}
           onMove={setMoveB}
           onExport={exportReport}
-        />
-      )}
-
-      {section === 'departments' && (
-        <DepartmentsView
-          departments={departments}
-          onEdit={setEditDep}
-          onDelete={async (d) => {
-            if (!confirm(`Удалить подразделение «${d.name}» и все его записи (${d.bookingsCount})?`)) return;
-            try {
-              await deleteDepartment(d.id);
-              refreshDeps();
-              refreshDash();
-            } catch (e) {
-              setError(msg(e));
-            }
-          }}
         />
       )}
 
@@ -219,26 +192,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
           onMoved={(b) => {
             setBookings((prev) => prev.map((x) => (x.id === b.id ? b : x)));
             setMoveB(null);
-          }}
-        />
-      )}
-
-      {/* Редактирование подразделения */}
-      {editDep && (
-        <DepartmentFormModal
-          title={`Подразделение «${editDep.name}»`}
-          editPasswordOptional
-          initialName={editDep.name}
-          initialActive={editDep.isActive}
-          onClose={() => setEditDep(null)}
-          onSubmit={async (name, password, isActive) => {
-            await updateDepartment(editDep.id, {
-              name,
-              ...(password ? { password } : {}),
-              isActive,
-            });
-            setEditDep(null);
-            refreshDeps();
           }}
         />
       )}
@@ -302,7 +255,6 @@ function DashboardView({ dash }: { dash: DashboardData }) {
 /* ---------------- Записи: поиск/фильтры/сортировка + карточки ---------------- */
 interface BookingsViewProps {
   bookings: Booking[];
-  departments: DepartmentAdmin[];
   filters: BookingFilters;
   busy: boolean;
   onFilters: (f: BookingFilters) => void;
@@ -337,12 +289,6 @@ function BookingsView(p: BookingsViewProps) {
             <option value="ALL">Все роли</option>
             <option value="teacher">Преподаватели</option>
             <option value="student">Студенты</option>
-          </select>
-          <select value={p.filters.departmentId || ''} onChange={(e) => set({ departmentId: e.target.value })}>
-            <option value="">Все подразделения</option>
-            {p.departments.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
           </select>
           <label className="f-date">с <input type="date" value={p.filters.dateFrom || ''} onChange={(e) => set({ dateFrom: e.target.value })} /></label>
           <label className="f-date">по <input type="date" value={p.filters.dateTo || ''} onChange={(e) => set({ dateTo: e.target.value })} /></label>
@@ -524,86 +470,6 @@ function MoveBookingModal({ booking, onClose, onMoved }: {
       </div>
       {err && <div className="status-msg show error">{err}</div>}
       <button className="btn-submit" onClick={doMove}>Перенести</button>
-    </Modal>
-  );
-}
-
-/* ---------------- Подразделения ---------------- */
-function DepartmentsView({ departments, onEdit, onDelete }: {
-  departments: DepartmentAdmin[];
-  onEdit: (d: DepartmentAdmin) => void;
-  onDelete: (d: DepartmentAdmin) => void;
-}) {
-  return (
-    <div>
-      <div className="card">
-        <div className="card-title"><span className="icon">🏢</span> Подразделения</div>
-      </div>
-      {!departments.length && <div className="empty-state card">Пока нет подразделений</div>}
-      <div className="dep-list">
-        {departments.map((d) => (
-          <div key={d.id} className={`dep-card ${d.isActive ? '' : 'inactive'}`}>
-            <div>
-              <div className="dep-name">{d.name}</div>
-              <div className="dep-meta">
-                Записей: {d.bookingsCount} • создан {new Date(d.createdAt).toLocaleDateString('ru-RU')}
-              </div>
-            </div>
-            <div className="dep-actions">
-              <span className={`stage-badge ${d.isActive ? 'badge-SENT' : 'badge-AWAITING_RECORD'}`}>
-                {d.isActive ? 'Активно' : 'Отключено'}
-              </span>
-              <button className="btn-secondary btn-sm" onClick={() => onEdit(d)}>Изменить</button>
-              <button className="btn-danger btn-sm" onClick={() => onDelete(d)}>Удалить</button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function DepartmentFormModal({ title, initialName = '', initialActive = true, editPasswordOptional = false, onClose, onSubmit }: {
-  title: string;
-  initialName?: string;
-  initialActive?: boolean;
-  editPasswordOptional?: boolean;
-  onClose: () => void;
-  onSubmit: (name: string, password: string, isActive: boolean) => Promise<void>;
-}) {
-  const [name, setName] = useState(initialName);
-  const [password, setPassword] = useState('');
-  const [isActive, setIsActive] = useState(initialActive);
-  const [err, setErr] = useState('');
-
-  const submit = async () => {
-    if (!name.trim()) return setErr('Укажите наименование подразделения');
-    if (!editPasswordOptional && password.length < 4) return setErr('Пароль должен быть не короче 4 символов');
-    try {
-      await onSubmit(name.trim(), password, isActive);
-    } catch (e) {
-      setErr(msg(e));
-    }
-  };
-
-  return (
-    <Modal isOpen onClose={onClose} title={title}>
-      <div className="form-group">
-        <label>Наименование подразделения (это же — логин)</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например: Кафедра анатомии" />
-      </div>
-      <div className="form-group">
-        <label>{editPasswordOptional ? 'Новый пароль (оставьте пустым, чтобы не менять)' : 'Пароль для входа'}</label>
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </div>
-      {editPasswordOptional && (
-        <label className="checkbox-row">
-          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-          Подразделение активно
-        </label>
-      )}
-      {err && <div className="status-msg show error">{err}</div>}
-      <button className="btn-submit" onClick={submit}>Сохранить</button>
     </Modal>
   );
 }

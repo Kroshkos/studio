@@ -18,14 +18,6 @@ export interface DepartmentInfo {
   name: string;
 }
 
-export interface DepartmentAdmin {
-  id: string;
-  name: string;
-  isActive: boolean;
-  createdAt: string;
-  bookingsCount: number;
-}
-
 export interface StageChange {
   stage: BookingStage;
   at: string;
