@@ -102,9 +102,6 @@ export const adminDeleteAllBookings = () => api.delete('/admin/bookings');
 export const listDepartments = () =>
   api.get<DepartmentAdmin[]>('/admin/departments').then((r) => r.data);
 
-export const createDepartment = (name: string, password: string) =>
-  api.post<DepartmentAdmin>('/admin/departments', { name, password }).then((r) => r.data);
-
 export const updateDepartment = (
   id: string,
   data: { name?: string; password?: string; isActive?: boolean },

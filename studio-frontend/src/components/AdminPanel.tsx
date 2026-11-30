@@ -4,7 +4,6 @@ import {
   adminListBookings,
   adminMoveBooking,
   adminUpdateBooking,
-  createDepartment,
   deleteDepartment,
   downloadReport,
   getDashboard,
@@ -64,7 +63,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
   // модалки
   const [editB, setEditB] = useState<Booking | null>(null);
   const [moveB, setMoveB] = useState<Booking | null>(null);
-  const [newDepOpen, setNewDepOpen] = useState(false);
   const [editDep, setEditDep] = useState<DepartmentAdmin | null>(null);
 
   const refreshDash = () => getDashboard().then(setDash).catch((e) => setError(msg(e)));
@@ -176,7 +174,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
       {section === 'departments' && (
         <DepartmentsView
           departments={departments}
-          onCreate={() => setNewDepOpen(true)}
           onEdit={setEditDep}
           onDelete={async (d) => {
             if (!confirm(`Удалить подразделение «${d.name}» и все его записи (${d.bookingsCount})?`)) return;
@@ -222,19 +219,6 @@ export default function AdminPanel({ config, onConfigUpdate, onClose }: Props) {
           onMoved={(b) => {
             setBookings((prev) => prev.map((x) => (x.id === b.id ? b : x)));
             setMoveB(null);
-          }}
-        />
-      )}
-
-      {/* Создание подразделения */}
-      {newDepOpen && (
-        <DepartmentFormModal
-          title="Новое подразделение"
-          onClose={() => setNewDepOpen(false)}
-          onSubmit={async (name, password) => {
-            await createDepartment(name, password);
-            setNewDepOpen(false);
-            refreshDeps();
           }}
         />
       )}
@@ -545,9 +529,8 @@ function MoveBookingModal({ booking, onClose, onMoved }: {
 }
 
 /* ---------------- Подразделения ---------------- */
-function DepartmentsView({ departments, onCreate, onEdit, onDelete }: {
+function DepartmentsView({ departments, onEdit, onDelete }: {
   departments: DepartmentAdmin[];
-  onCreate: () => void;
   onEdit: (d: DepartmentAdmin) => void;
   onDelete: (d: DepartmentAdmin) => void;
 }) {
@@ -555,7 +538,6 @@ function DepartmentsView({ departments, onCreate, onEdit, onDelete }: {
     <div>
       <div className="card">
         <div className="card-title"><span className="icon">🏢</span> Подразделения</div>
-        <button className="btn-submit btn-sm" onClick={onCreate}>+ Создать подразделение</button>
       </div>
       {!departments.length && <div className="empty-state card">Пока нет подразделений</div>}
       <div className="dep-list">

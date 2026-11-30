@@ -8,7 +8,6 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
 import { UpdateConfigDto } from './dto/update-config.dto';
 import { LoginDto } from './dto/login.dto';
-import { CreateDepartmentDto } from './dto/create-department.dto';
 import { StudioAuthGuard } from './guards/auth.guard';
 import { AdminGuard } from './guards/admin.guard';
 import { DepartmentGuard } from './guards/department.guard';
@@ -134,12 +133,6 @@ export class StudioController {
   @Get('admin/departments')
   async listDepartments() {
     return this.studioService.listDepartments();
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Post('admin/departments')
-  async createDepartment(@Body() dto: CreateDepartmentDto) {
-    return this.studioService.createDepartment(dto.name, dto.password);
   }
 
   @UseGuards(StudioAuthGuard, AdminGuard)

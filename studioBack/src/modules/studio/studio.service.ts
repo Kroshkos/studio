@@ -121,18 +121,6 @@ export class StudioService {
   }
 
   // --- Подразделения (админ) ---
-  async createDepartment(name: string, password: string) {
-    const trimmed = name.trim();
-    if (!trimmed) throw new BadRequestException('Укажите наименование подразделения');
-    const exists = await this.prisma.department.findUnique({ where: { name: trimmed } });
-    if (exists) throw new ConflictException('Подразделение с таким названием уже существует');
-    const passwordHash = await bcrypt.hash(password, 10);
-    const dept = await this.prisma.department.create({
-      data: { name: trimmed, passwordHash },
-    });
-    return this.publicDepartment(dept);
-  }
-
   async listDepartments() {
     const depts = await this.prisma.department.findMany({
       orderBy: { name: 'asc' },
