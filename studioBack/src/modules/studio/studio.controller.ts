@@ -8,7 +8,6 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
 import { UpdateConfigDto } from './dto/update-config.dto';
 import { LoginDto } from './dto/login.dto';
-import { CreateDepartmentDto } from './dto/create-department.dto';
 import { StudioAuthGuard } from './guards/auth.guard';
 import { AdminGuard } from './guards/admin.guard';
 import { DepartmentGuard } from './guards/department.guard';
@@ -128,33 +127,6 @@ export class StudioController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteAllBookings() {
     await this.studioService.deleteAllBookings();
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Get('admin/departments')
-  async listDepartments() {
-    return this.studioService.listDepartments();
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Post('admin/departments')
-  async createDepartment(@Body() dto: CreateDepartmentDto) {
-    return this.studioService.createDepartment(dto.name, dto.password);
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Patch('admin/departments/:id')
-  async updateDepartment(
-    @Param('id') id: string,
-    @Body() body: { name?: string; password?: string; isActive?: boolean },
-  ) {
-    return this.studioService.updateDepartment(id, body);
-  }
-
-  @UseGuards(StudioAuthGuard, AdminGuard)
-  @Delete('admin/departments/:id')
-  async deleteDepartment(@Param('id') id: string) {
-    return this.studioService.deleteDepartment(id);
   }
 
   @UseGuards(StudioAuthGuard, AdminGuard)

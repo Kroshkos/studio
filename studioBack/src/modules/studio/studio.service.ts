@@ -120,63 +120,6 @@ export class StudioService {
     return { token, department: { id: dept.id, name: dept.name } };
   }
 
-  // --- Подразделения (админ) ---
-  async createDepartment(name: string, password: string) {
-    const trimmed = name.trim();
-    if (!trimmed) throw new BadRequestException('Укажите наименование подразделения');
-    const exists = await this.prisma.department.findUnique({ where: { name: trimmed } });
-    if (exists) throw new ConflictException('Подразделение с таким названием уже существует');
-    const passwordHash = await bcrypt.hash(password, 10);
-    const dept = await this.prisma.department.create({
-      data: { name: trimmed, passwordHash },
-    });
-    return this.publicDepartment(dept);
-  }
-
-  async listDepartments() {
-    const depts = await this.prisma.department.findMany({
-      orderBy: { name: 'asc' },
-      include: { _count: { select: { bookings: true } } },
-    });
-    return depts.map((d) => ({
-      id: d.id,
-      name: d.name,
-      isActive: d.isActive,
-      createdAt: d.createdAt,
-      bookingsCount: d._count.bookings,
-    }));
-  }
-
-  private publicDepartment(d: { id: string; name: string; isActive: boolean; createdAt: Date }) {
-    return { id: d.id, name: d.name, isActive: d.isActive, createdAt: d.createdAt };
-  }
-
-  async updateDepartment(id: string, data: { name?: string; password?: string; isActive?: boolean }) {
-    const dept = await this.prisma.department.findUnique({ where: { id } });
-    if (!dept) throw new NotFoundException('Подразделение не найдено');
-
-    const update: any = {};
-    if (data.name !== undefined) {
-      const trimmed = data.name.trim();
-      if (!trimmed) throw new BadRequestException('Укажите наименование подразделения');
-      const clash = await this.prisma.department.findUnique({ where: { name: trimmed } });
-      if (clash && clash.id !== id) throw new ConflictException('Такое название уже занято');
-      update.name = trimmed;
-    }
-    if (data.password) update.passwordHash = await bcrypt.hash(data.password, 10);
-    if (data.isActive !== undefined) update.isActive = data.isActive;
-
-    const updated = await this.prisma.department.update({ where: { id }, data: update });
-    return this.publicDepartment(updated);
-  }
-
-  async deleteDepartment(id: string) {
-    const dept = await this.prisma.department.findUnique({ where: { id } });
-    if (!dept) throw new NotFoundException('Подразделение не найдено');
-    await this.prisma.department.delete({ where: { id } });
-    return { deleted: true };
-  }
-
   // --- Бронирования ---
   private assertCanAccessDept(session: any, departmentId: string) {
     if (session.kind !== 'admin' && session.id !== departmentId) {
